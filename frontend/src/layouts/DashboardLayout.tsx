@@ -1,14 +1,11 @@
-﻿import React from 'react';
+import React from 'react';
 
 import MedicalChatbot from '../components/MedicalChatbot';
 import { useAuth } from '../context/AuthContext';
-import { useLocation, Link, NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 
 const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, logout } = useAuth();
-
-  const location = useLocation();
-  const isAuthPage = ['/login', '/register'].includes(location.pathname);
 
   const links = {
     Patient: [

@@ -1,6 +1,6 @@
 ﻿import { Request, Response } from 'express';
-import DoctorSchedule from '../models/DoctorSchedule';
-import fs from 'fs';
+import DoctorSchedule, { DEFAULT_WORKING_DAYS } from '../models/DoctorSchedule';
+
 
 export const getMySchedule = async (req: Request, res: Response) => {
   try {
@@ -14,22 +14,14 @@ export const getMySchedule = async (req: Request, res: Response) => {
       console.log("Creating default schedule...");
       schedule = new DoctorSchedule({
         doctorId,
-        workingDays: [
-          { day: 'Saturday', isAvailable: true },
-          { day: 'Sunday', isAvailable: true },
-          { day: 'Monday', isAvailable: true },
-          { day: 'Tuesday', isAvailable: true },
-          { day: 'Wednesday', isAvailable: true },
-          { day: 'Thursday', isAvailable: true },
-          { day: 'Friday', isAvailable: false }
-        ]
+        workingDays: DEFAULT_WORKING_DAYS
       });
       await schedule.save();
     }
     res.json(schedule);
   } catch (error: any) {
     // Write error to a file so I can see exactly what is happening
-    fs.appendFileSync('error_log.txt', `[${new Date().toISOString()}] Schedule Fetch Error: ${error.stack}\n`);
+    console.error(`[${new Date().toISOString()}] Schedule Fetch Error:`, error);
     res.status(500).json({ message: 'Error fetching schedule', error: error.message });
   }
 };
@@ -47,7 +39,7 @@ export const updateSchedule = async (req: Request, res: Response) => {
 
     res.json({ message: 'Schedule saved' });
   } catch (error: any) {
-    fs.appendFileSync('error_log.txt', `[${new Date().toISOString()}] Schedule Save Error: ${error.stack}\n`);
+    console.error(`[${new Date().toISOString()}] Schedule Save Error:`, error);
     res.status(500).json({ message: 'Save Error', error: error.message });
   }
 };

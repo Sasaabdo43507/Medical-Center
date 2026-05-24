@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import toast from 'react-hot-toast';
 import { Pencil, Trash2, Upload, Plus, FolderOpen, User, X } from 'lucide-react';
 
 const ManageStaff: React.FC = () => {
@@ -64,9 +65,9 @@ const ManageStaff: React.FC = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setFormData(prev => ({ ...prev, imageUrl: res.data.imageUrl }));
-      alert('Photo uploaded directly from your device successfully! 📸');
+      toast.success('Photo uploaded directly from your device successfully! 📸');
     } catch (err: any) {
-      alert('Upload failed: ' + (err.response?.data?.message || err.message));
+      toast.error('Upload failed: ' + (err.response?.data?.message || err.message));
     } finally {
       setUploadingImage(false);
     }
@@ -82,28 +83,51 @@ const ManageStaff: React.FC = () => {
 
       if (editingId) {
         await api.put(`/auth/staff/${editingId}`, payload);
-        alert('Doctor / Staff Account updated successfully with photo! ✅');
+        toast.success('Doctor / Staff Account updated successfully with photo! ✅');
       } else {
         await api.post('/auth/create-staff', payload);
-        alert(`${formData.role} account created successfully! ✅`);
+        toast.success(`${formData.role} account created successfully! ✅`);
       }
       setIsModalOpen(false);
       fetchStaff();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Error processing request');
+      toast.error(err.response?.data?.message || 'Error processing request');
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm('Are you sure you want to PERMANENTLY revoke access for this staff member? 🛑')) {
-      try {
-        await api.delete(`/auth/staff/${id}`);
-        alert('Access revoked successfully.');
-        fetchStaff();
-      } catch (err) {
-        alert('Error deleting staff member');
-      }
+  const confirmDelete = async (id: string) => {
+    try {
+      await api.delete(`/auth/staff/${id}`);
+      toast.success('Access revoked successfully.');
+      fetchStaff();
+    } catch (err) {
+      toast.error('Error deleting staff member');
     }
+  };
+
+  const handleDelete = (id: string) => {
+    toast((t) => (
+      <div className="flex flex-col gap-2">
+        <p className="text-xs font-black text-gray-900">Are you sure you want to PERMANENTLY revoke access for this staff member? 🛑</p>
+        <div className="flex gap-2 justify-end">
+          <button 
+            onClick={() => {
+              toast.dismiss(t.id);
+              confirmDelete(id);
+            }}
+            className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer"
+          >
+            Revoke Access
+          </button>
+          <button 
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 bg-gray-100 text-gray-400 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    ), { duration: 6000 });
   };
 
   const displayedStaff = staff.filter(s => 

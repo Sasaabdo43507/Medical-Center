@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
@@ -6,7 +6,6 @@ const AllPatients: React.FC = () => {
   const { user } = useAuth();
   const [appointments, setAppointments] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [loading, setLoading] = useState(true);
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedApp, setSelectedApp] = useState<any>(null);
@@ -24,8 +23,6 @@ const AllPatients: React.FC = () => {
         setAppointments(validApps);
       } catch (err) {
         console.error(err);
-      } finally {
-        setLoading(false);
       }
     };
     if (user?.id) fetchAppointments();

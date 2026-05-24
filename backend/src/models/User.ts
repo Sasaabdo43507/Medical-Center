@@ -13,6 +13,8 @@ export interface IUser extends Document {
   avatar?: string;
   imageUrl?: string;
   bio?: string;
+  resetPasswordToken?: string;
+  resetPasswordExpires?: Date;
 }
 
 const UserSchema: Schema = new Schema({
@@ -27,7 +29,9 @@ const UserSchema: Schema = new Schema({
   experience: { type: String },
   bio: { type: String },
   avatar: { type: String },
-  imageUrl: { type: String }
+  imageUrl: { type: String },
+  resetPasswordToken: { type: String },
+  resetPasswordExpires: { type: Date }
 }, { timestamps: true });
 
 export default mongoose.model<IUser>('User', UserSchema);

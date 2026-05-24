@@ -4,16 +4,7 @@ import path from 'path';
 import dotenv from 'dotenv';
 dotenv.config();
 import mongoose from 'mongoose';
-import authRoutes from './routes/authRoutes';
-import appointmentRoutes from './routes/appointmentRoutes';
-import clinicRoutes from './routes/clinicRoutes';
-import serviceRoutes from './routes/serviceRoutes';
-import medicalRoutes from './routes/medicalRoutes';
-import scheduleRoutes from './routes/scheduleRoutes';
-import receptionRoutes from './routes/receptionRoutes';
-import aiRoutes from './routes/aiRoutes';
-import fileRoutes from './routes/fileRoutes';
-import passwordRoutes from './routes/passwordRoutes';
+import routes from './routes';
 
 const app = express();
 app.use(cors());
@@ -21,16 +12,7 @@ app.use(express.json());
 
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-app.use('/api/auth', authRoutes);
-app.use('/api/appointments', appointmentRoutes);
-app.use('/api/clinic', clinicRoutes);
-app.use('/api/services', serviceRoutes);
-app.use('/api/medical', medicalRoutes);
-app.use('/api/schedules', scheduleRoutes);
-app.use('/api/reception', receptionRoutes);
-app.use('/api/ai', aiRoutes);
-app.use('/api/files', fileRoutes);
-app.use('/api/password', passwordRoutes);
+app.use('/api', routes);
 
 const PORT = process.env.PORT || 5000;
 app.get('/health', (req, res) => res.send('API is running...'));

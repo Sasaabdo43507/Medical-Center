@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import { getAvailableSlots } from '../../utils/scheduleUtils';
+import { APPOINTMENT_FEES } from '../../utils/constants';
+import toast from 'react-hot-toast';
 import { Search, User, Calendar as CalendarIcon, Mail, Plus, X, Check } from 'lucide-react';
 
 const ReceptionPanel: React.FC = () => {
@@ -41,61 +44,50 @@ const ReceptionPanel: React.FC = () => {
     }
   }, [walkIn.doctorId]);
 
-  const getAvailableSlots = () => {
-    const docSched = doctorSchedules[walkIn.doctorId];
-    if (!docSched || !walkIn.date) return [];
-    
-    const dateObj = new Date(walkIn.date);
-    if (isNaN(dateObj.getTime())) return [];
-    
-    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
-    const daySchedule = docSched.workingDays?.find((d: any) => d.day === dayName);
-    
-    if (!daySchedule || !daySchedule.isAvailable) return [];
-    
-    const slots = [];
-    let currentTime = daySchedule.startTime || "09:00";
-    const endTime = daySchedule.endTime || "17:00";
-    const duration = docSched.slotDuration || 30;
-    
-    while (currentTime < endTime) {
-      const [h, m] = currentTime.split(':').map(Number);
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      const displayH = h % 12 || 12;
-      const displayM = m < 10 ? `0${m}` : m;
-      slots.push(`${displayH}:${displayM} ${ampm}`);
-      
-      let newM = m + duration;
-      let newH = h + Math.floor(newM / 60);
-      newM = newM % 60;
-      
-      const nextHStr = newH < 10 ? `0${newH}` : `${newH}`;
-      const nextMStr = newM < 10 ? `0${newM}` : `${newM}`;
-      currentTime = `${nextHStr}:${nextMStr}`;
-    }
-    return slots;
-  };
+  const dynamicSlots = getAvailableSlots(walkIn.date, doctorSchedules[walkIn.doctorId]);
 
-  const dynamicSlots = getAvailableSlots();
-
-  const handleCancelAppointment = async (id: string) => {
-    if (!window.confirm('Are you sure you want to cancel this appointment?')) return;
+  const confirmCancelAppointment = async (id: string) => {
     try {
       await api.put(`/appointments/${id}/status`, { status: 'Cancelled' });
       setAppointments(prev => prev.map(a => a._id === id ? { ...a, status: 'Cancelled' } : a));
-      alert('Appointment Cancelled!');
+      toast.success('Appointment Cancelled! ❌');
     } catch (err) {
-      alert('Error cancelling appointment');
+      toast.error('Error cancelling appointment');
     }
+  };
+
+  const handleCancelAppointment = (id: string) => {
+    toast((t) => (
+      <div className="flex flex-col gap-2">
+        <p className="text-xs font-black text-gray-900">Are you sure you want to cancel this appointment?</p>
+        <div className="flex gap-2 justify-end">
+          <button 
+            onClick={() => {
+              toast.dismiss(t.id);
+              confirmCancelAppointment(id);
+            }}
+            className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer"
+          >
+            Confirm
+          </button>
+          <button 
+            onClick={() => toast.dismiss(t.id)}
+            className="px-3 py-1.5 bg-gray-100 text-gray-400 rounded-lg text-[10px] font-black uppercase tracking-wider cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    ), { duration: 6000 });
   };
 
   const handleConfirmPayment = async (id: string) => {
     try {
       await api.put(`/reception/payment/${id}`, { paymentStatus: 'Paid' });
       setAppointments(prev => prev.map(a => a._id === id ? { ...a, paymentStatus: 'Paid' } : a));
-      alert('Payment Confirmed! Patient is ready for examination.');
+      toast.success('Payment Confirmed! Patient is ready for examination.');
     } catch (err) {
-      alert('Error confirming payment');
+      toast.error('Error confirming payment');
     }
   };
 
@@ -103,14 +95,14 @@ const ReceptionPanel: React.FC = () => {
     e.preventDefault();
     setIsBooking(true);
     try {
-      const defaultAmount = walkIn.type === 'Consultation' ? 100 : 250;
+      const defaultAmount = walkIn.type === 'Consultation' ? APPOINTMENT_FEES.Consultation : APPOINTMENT_FEES.Examination;
       await api.post('/appointments/walkin', { ...walkIn, amount: defaultAmount });
-      alert('Walk-in Appointment Booked!');
+      toast.success('Walk-in Appointment Booked!');
       setIsModalOpen(false);
       setWalkIn({ patientName: '', patientPhone: '', doctorId: '', date: '', timeSlot: '', type: 'Examination', urgency: 'Normal' });
       fetchData();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Error booking appointment');
+      toast.error(err.response?.data?.message || 'Error booking appointment');
     } finally {
       setIsBooking(false);
     }

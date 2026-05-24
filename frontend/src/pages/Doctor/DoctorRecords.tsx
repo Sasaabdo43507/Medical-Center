@@ -1,5 +1,109 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
+import toast from 'react-hot-toast';
+
+const MOCK_APPOINTMENTS = [
+  {
+    _id: "mock-1",
+    patientId: {
+      _id: "mock-p-1",
+      firstName: "أحمد",
+      lastName: "علي",
+      phone: "+201012345678"
+    },
+    date: new Date().toISOString(),
+    timeSlot: "10:00 AM",
+    status: "Pending",
+    type: "Examination",
+    paymentStatus: "Paid",
+    isMock: true,
+    history: [
+      { date: "2026-05-10T10:00:00Z", diagnosis: "نزلات البرد الشديدة", notes: "يعاني المريض من رشح وصداع شديد مع ارتفاع طفيف في درجات الحرارة." },
+      { date: "2026-04-12T10:00:00Z", diagnosis: "فحص دوري عام", notes: "المؤشرات الحيوية ممتازة وتم تقديم نصائح بشأن التغذية والرياضة." }
+    ],
+    files: [
+      { fileUrl: "/uploads/blood_test.pdf", fileType: "Blood Test Report" },
+      { fileUrl: "/uploads/xray.png", fileType: "Chest X-Ray Scan" }
+    ],
+    vitals: {
+      bloodPressure: "120/80",
+      heartRate: 72,
+      temperature: 37,
+      weight: 80,
+      height: 178
+    },
+    complaint: "يعاني من خمول وصداع وتعب مستمر منذ يومين.",
+    diagnosis: "إرهاق عام مع جفاف خفيف. تم التوصية بالراحة التامة وشرب السوائل بانتظام.",
+    prescriptions: [
+      { medicine: "Panadol Joint 500mg", dosage: "قرص كل 8 ساعات", duration: "3 أيام" },
+      { medicine: "Rehydran Oral Salts", dosage: "كيس فوار على كوب ماء يومياً", duration: "5 أيام" }
+    ]
+  },
+  {
+    _id: "mock-2",
+    patientId: {
+      _id: "mock-p-2",
+      firstName: "سارة",
+      lastName: "أحمد",
+      phone: "+201122334455"
+    },
+    date: new Date().toISOString(),
+    timeSlot: "10:30 AM",
+    status: "Pending",
+    type: "Consultation",
+    paymentStatus: "Paid",
+    isMock: true,
+    history: [
+      { date: "2026-03-01T10:00:00Z", diagnosis: "التهاب الشعب الهوائية", notes: "سعال جاف ومستمر، تم وصف شراب مهدئ للسعال." }
+    ],
+    files: [
+      { fileUrl: "/uploads/prescription_scan.jpg", fileType: "Allergy Report" }
+    ],
+    vitals: {
+      bloodPressure: "115/75",
+      heartRate: 68,
+      temperature: 36.8,
+      weight: 62,
+      height: 165
+    },
+    complaint: "متابعة حساسية الأنف وصعوبة طفيفة في التنفس ليلاً.",
+    diagnosis: "حساسية الأنف الموسمية. تم وصف مضاد للهستامين وبخاخ للأنف.",
+    prescriptions: [
+      { medicine: "Claritine 10mg", dosage: "قرص واحد مساءً قبل النوم", duration: "10 أيام" },
+      { medicine: "Avamys Nasal Spray", dosage: "بخة في كل أنف مرة واحدة يومياً", duration: "14 يوماً" }
+    ]
+  },
+  {
+    _id: "mock-3",
+    patientId: {
+      _id: "mock-p-3",
+      firstName: "محمود",
+      lastName: "حسن",
+      phone: "+201277665544"
+    },
+    date: new Date().toISOString(),
+    timeSlot: "11:15 AM",
+    status: "Pending",
+    type: "Examination",
+    paymentStatus: "Unpaid",
+    isMock: true,
+    history: [],
+    files: [],
+    vitals: {
+      bloodPressure: "135/85",
+      heartRate: 85,
+      temperature: 38.5,
+      weight: 95,
+      height: 182
+    },
+    complaint: "سخونة شديدة في الجسم مع رعشة وآلام في العظام بدأت من مساء أمس.",
+    diagnosis: "اشتباه نزلة إنفلونزا حادة. يلزم راحة تامة مع تناول مخفضات الحرارة ومضاد للفيروسات.",
+    prescriptions: [
+      { medicine: "Brufen 400mg", dosage: "قرص بعد الأكل عند اللزوم", duration: "5 أيام" },
+      { medicine: "Tamiflu 75mg", dosage: "كبسولة مرتين يومياً", duration: "5 أيام" }
+    ]
+  }
+];
 
 const DoctorRecords: React.FC = () => {
   const [allAppointments, setAllAppointments] = useState<any[]>([]);
@@ -7,6 +111,7 @@ const DoctorRecords: React.FC = () => {
   const [patientHistory, setPatientHistory] = useState<any[]>([]);
   const [patientFiles, setPatientFiles] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [vitals, setVitals] = useState({
     bloodPressure: '',
     heartRate: 0,
@@ -22,7 +127,12 @@ const DoctorRecords: React.FC = () => {
   const fetchAppointments = async () => {
     try {
       const res = await api.get('/appointments');
-      setAllAppointments(res.data || []);
+      setAllAppointments(prev => {
+        const mocks = prev.filter(app => app.isMock);
+        const fetched = res.data || [];
+        const nonMocksFetched = fetched.filter((f: any) => !mocks.some(m => m._id === f._id));
+        return [...mocks, ...nonMocksFetched];
+      });
     } catch (err) {
       console.error(err);
     } finally {
@@ -46,6 +156,27 @@ const DoctorRecords: React.FC = () => {
     fetchAppointments();
   }, []);
 
+  const toggleDemoMode = () => {
+    if (!isDemoMode) {
+      const freshMocks = MOCK_APPOINTMENTS.map(app => ({
+        ...app,
+        date: new Date().toISOString(),
+        status: 'Pending'
+      }));
+      setAllAppointments(prev => {
+        const nonMocks = prev.filter(a => !a.isMock);
+        return [...freshMocks, ...nonMocks];
+      });
+      setIsDemoMode(true);
+      toast.success('Demo Mode active! Mock patients loaded 🧪');
+    } else {
+      setAllAppointments(prev => prev.filter(a => !a.isMock));
+      setIsDemoMode(false);
+      setSelectedAppointment(null);
+      toast.success('Demo Mode deactivated! Real data only 📂');
+    }
+  };
+
   const todayAppointments = allAppointments.filter(app => {
     if (!app.date) return false;
     const appDate = new Date(app.date).toDateString();
@@ -55,8 +186,21 @@ const DoctorRecords: React.FC = () => {
 
   const handleSelectAppointment = (app: any) => {
     setSelectedAppointment(app);
-    if (app.patientId?._id) {
-      fetchPatientHistory(app.patientId._id);
+    if (app.isMock) {
+      setVitals(app.vitals || { bloodPressure: '', heartRate: 0, temperature: 0, weight: 0, height: 0 });
+      setComplaint(app.complaint || '');
+      setDiagnosis(app.diagnosis || '');
+      setPrescriptions(app.prescriptions || [{ medicine: '', dosage: '', duration: '' }]);
+      setPatientHistory(app.history || []);
+      setPatientFiles(app.files || []);
+    } else {
+      setVitals({ bloodPressure: '', heartRate: 0, temperature: 0, weight: 0, height: 0 });
+      setComplaint('');
+      setDiagnosis('');
+      setPrescriptions([{ medicine: '', dosage: '', duration: '' }]);
+      if (app.patientId?._id) {
+        fetchPatientHistory(app.patientId._id);
+      }
     }
   };
 
@@ -66,6 +210,12 @@ const DoctorRecords: React.FC = () => {
 
   const handleSaveRecord = async () => {
     if (!selectedAppointment) return;
+    if (selectedAppointment.isMock) {
+      toast.success('Demo medical record saved & synchronized! ✅ (Simulation)');
+      setAllAppointments(prev => prev.map(app => app._id === selectedAppointment._id ? { ...app, status: 'Completed' } : app));
+      setSelectedAppointment(null);
+      return;
+    }
     try {
       await api.post('/medical/vitals', {
         appointmentId: selectedAppointment._id,
@@ -80,11 +230,11 @@ const DoctorRecords: React.FC = () => {
         notes: complaint,
         prescriptions: prescriptions.map(p => ({ medicineName: p.medicine, dosage: p.dosage, duration: p.duration }))
       });
-      alert('Medical record saved and synchronized! ✅');
+      toast.success('Medical record saved and synchronized! ✅');
       setSelectedAppointment(null);
       fetchAppointments();
     } catch (err) {
-      alert('Error saving record');
+      toast.error('Error saving record');
     }
   };
 
@@ -103,8 +253,20 @@ const DoctorRecords: React.FC = () => {
           <h1 className="text-4xl font-black text-gray-900 tracking-tighter">Clinical Panel</h1>
           <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest mt-1">Daily Patient Examination</p>
         </div>
-        <div className="bg-blue-600 text-white px-6 py-3 rounded-2xl shadow-lg shadow-blue-600/20">
-          <span className="text-[10px] font-black uppercase tracking-widest">Live Session: {new Date().toLocaleDateString()}</span>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={toggleDemoMode}
+            className={`px-5 py-3 rounded-2xl shadow-lg font-black text-[10px] uppercase tracking-widest transition-all ${
+              isDemoMode 
+                ? 'bg-amber-500 text-white shadow-amber-500/20 hover:bg-amber-600 scale-[1.02]' 
+                : 'bg-white text-gray-700 border-2 border-gray-100 hover:border-blue-500 hover:text-blue-600 hover:scale-[1.02]'
+            }`}
+          >
+            {isDemoMode ? '🧪 Demo Mode: Active' : '🧪 Load Demo Patients'}
+          </button>
+          <div className="bg-blue-600 text-white px-6 py-3 rounded-2xl shadow-lg shadow-blue-600/20 flex items-center">
+            <span className="text-[10px] font-black uppercase tracking-widest">Live Session: {new Date().toLocaleDateString()}</span>
+          </div>
         </div>
       </div>
 
@@ -112,31 +274,47 @@ const DoctorRecords: React.FC = () => {
         <div className="lg:col-span-1 space-y-4">
           <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Today's Queue ({todayAppointments.length})</h3>
           <div className="space-y-3">
-            {todayAppointments.map(app => (
-              <button 
-                key={app._id}
-                onClick={() => handleSelectAppointment(app)}
-                className={`w-full p-6 rounded-[2.5rem] border-2 text-left transition-all relative overflow-hidden group ${
-                  selectedAppointment?._id === app._id ? 'border-blue-600 bg-blue-50 shadow-xl' : 'border-gray-50 bg-white hover:border-blue-200'
-                }`}
-              >
-                <div className="flex justify-between items-start">
-                  <div className="font-black text-gray-900 text-lg">{app.patientId?.firstName || 'Patient'}</div>
-                  <div className="flex gap-1">
-                    <span className="w-5 h-5 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center text-[10px] font-black">⭐</span>
+            {todayAppointments.length === 0 ? (
+              <div className="p-8 text-center bg-gray-50 border border-gray-100 rounded-[2.5rem] space-y-4 shadow-sm">
+                <div className="text-3xl">📭</div>
+                <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">No active patients in queue.</p>
+                <button
+                  onClick={toggleDemoMode}
+                  className="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-[9px] uppercase tracking-widest transition-all shadow-md shadow-blue-600/10"
+                >
+                  🧪 Simulate Queue
+                </button>
+              </div>
+            ) : (
+              todayAppointments.map(app => (
+                <button 
+                  key={app._id}
+                  onClick={() => handleSelectAppointment(app)}
+                  className={`w-full p-6 rounded-[2.5rem] border-2 text-left transition-all relative overflow-hidden group ${
+                    selectedAppointment?._id === app._id ? 'border-blue-600 bg-blue-50 shadow-xl' : 'border-gray-50 bg-white hover:border-blue-200'
+                  }`}
+                >
+                  <div className="flex justify-between items-start">
+                    <div className="font-black text-gray-900 text-lg flex items-center gap-1.5 flex-wrap">
+                      {app.patientId?.firstName || 'Patient'} {app.patientId?.lastName}
+                      {app.isMock && <span className="text-[8px] bg-amber-100 text-amber-800 font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Demo</span>}
+                    </div>
+                    <div className="flex gap-1">
+                      <span className="w-5 h-5 bg-amber-100 text-amber-600 rounded-lg flex items-center justify-center text-[10px] font-black">⭐</span>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center justify-between mt-2">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${app.paymentStatus === 'Paid' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`}></span>
-                    <p className="text-[10px] font-black uppercase text-gray-400">{app.timeSlot}</p>
+                  <div className="flex items-center justify-between mt-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full ${app.paymentStatus === 'Paid' ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`}></span>
+                      <p className="text-[10px] font-black uppercase text-gray-400">{app.timeSlot}</p>
+                    </div>
+                    <p className={`text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-xl ${app.type === 'Consultation' ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
+                      {app.type || 'Examination'}
+                    </p>
                   </div>
-                  <p className={`text-[9px] font-black uppercase tracking-widest px-3 py-1 rounded-xl ${app.type === 'Consultation' ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
-                    {app.type || 'Examination'}
-                  </p>
-                </div>
-              </button>
-            ))}
+                </button>
+              ))
+            )}
           </div>
         </div>
 
@@ -157,12 +335,12 @@ const DoctorRecords: React.FC = () => {
                       <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-xl ${selectedAppointment.type === 'Consultation' ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
                         {selectedAppointment.type || 'Examination'}
                       </span>
-                      <span className="px-3 py-1 bg-gray-100 rounded-xl text-[9px] font-black text-gray-400 uppercase">Returning Patient</span>
+                      <span className="px-3 py-1 bg-gray-100 rounded-xl text-[9px] font-black text-gray-400 uppercase">{selectedAppointment.isMock ? 'Simulated Patient' : 'Returning Patient'}</span>
                     </div>
                     <div className="flex items-center gap-4 mt-1">
                       <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Phone: {selectedAppointment.patientId?.phone}</p>
                       <span className="w-1 h-1 bg-gray-200 rounded-full"></span>
-                      <p className="text-[10px] text-blue-500 font-bold uppercase tracking-widest">Queue Pos: #4</p>
+                      <p className="text-[10px] text-blue-500 font-bold uppercase tracking-widest">Queue Pos: {selectedAppointment.isMock ? '#1' : '#4'}</p>
                     </div>
                   </div>
                 </div>
@@ -241,7 +419,14 @@ const DoctorRecords: React.FC = () => {
                 <h3 className="text-[10px] font-black text-gray-400 uppercase tracking-widest px-4">Uploaded Scans</h3>
                 <div className="grid grid-cols-2 gap-4">
                   {patientFiles.map((f, i) => (
-                    <a key={i} href={`http://localhost:5000${f.fileUrl}`} target="_blank" rel="noreferrer" className="p-8 bg-blue-50 border border-blue-100 rounded-[2.5rem] flex flex-col items-center text-center hover:bg-blue-100 transition-all">
+                    <a 
+                      key={i} 
+                      href={selectedAppointment.isMock ? "#" : `http://localhost:5000${f.fileUrl}`} 
+                      onClick={selectedAppointment.isMock ? (e) => { e.preventDefault(); toast.success(`Viewing mock document: ${f.fileType} 📄`); } : undefined}
+                      target="_blank" 
+                      rel="noreferrer" 
+                      className="p-8 bg-blue-50 border border-blue-100 rounded-[2.5rem] flex flex-col items-center text-center hover:bg-blue-100 transition-all"
+                    >
                       <div className="text-3xl mb-2">📋</div>
                       <p className="text-[9px] font-black text-blue-600 uppercase">{f.fileType}</p>
                     </a>

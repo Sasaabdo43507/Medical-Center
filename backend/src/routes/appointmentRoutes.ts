@@ -7,7 +7,7 @@ const router = express.Router();
 router.post('/', protect, createAppointment);
 router.post('/walkin', protect, authorize('Receptionist', 'Admin'), createWalkInAppointment);
 router.get('/', protect, getAppointments);
-router.put('/:id/notes', protect, updateAppointmentNotes);
+router.put('/:id/notes', protect, authorize('Doctor'), updateAppointmentNotes);
 router.put('/:id/status', protect, authorize('Admin', 'Receptionist'), updateAppointmentStatus);
 
 export default router;

@@ -1,5 +1,15 @@
 ﻿import mongoose from 'mongoose';
 
+export const DEFAULT_WORKING_DAYS = [
+  { day: 'Saturday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
+  { day: 'Sunday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
+  { day: 'Monday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
+  { day: 'Tuesday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
+  { day: 'Wednesday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
+  { day: 'Thursday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
+  { day: 'Friday', isAvailable: false, startTime: '09:00', endTime: '17:00' }
+];
+
 const doctorScheduleSchema = new mongoose.Schema({
   doctorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
   workingDays: [{

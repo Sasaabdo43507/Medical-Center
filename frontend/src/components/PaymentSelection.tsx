@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 
-export type PaymentMethod = 'Card' | 'Fawry' | 'Cash';
+export type PaymentMethod = 'Card' | 'Fawry' | 'VodafoneCash' | 'Cash';
 
 interface Props {
   onSelect: (method: PaymentMethod) => void;
@@ -12,13 +12,14 @@ const PaymentSelection: React.FC<Props> = ({ onSelect }) => {
   const methods: { id: PaymentMethod; name: string; icon: string; desc: string }[] = [
     { id: 'Card', name: 'Credit Card', icon: '💳', desc: 'Secure payment via Stripe/Paymob' },
     { id: 'Fawry', name: 'Fawry Pay', icon: '⚡', desc: 'Pay via any Fawry outlet in Egypt' },
+    { id: 'VodafoneCash', name: 'Vodafone Cash', icon: '📱', desc: 'Pay instantly via Vodafone Cash mobile wallet' },
     { id: 'Cash', name: 'Cash at Clinic', icon: '💵', desc: 'Pay manually when you arrive for check-up' }
   ];
 
   return (
     <div className="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-50 space-y-8">
       <h2 className="text-2xl font-black text-gray-900">Select Payment Method</h2>
-      <div className="grid grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {methods.map(m => (
           <button 
             key={m.id}

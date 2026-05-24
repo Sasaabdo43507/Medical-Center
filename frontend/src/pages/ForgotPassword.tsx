@@ -5,6 +5,7 @@ import api from '../services/api';
 const ForgotPassword: React.FC = () => {
   const [email, setEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [token, setToken] = useState('');
   const [step, setStep] = useState(1); // 1: Email, 2: New Password
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
@@ -13,7 +14,8 @@ const ForgotPassword: React.FC = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await api.post('/password/forgot-password', { email });
+      const response = await api.post('/password/forgot-password', { email });
+      setToken(response.data.token);
       setStep(2);
     } catch (err: any) {
       alert(err.response?.data?.message || 'Email not found');
@@ -26,7 +28,7 @@ const ForgotPassword: React.FC = () => {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await api.post('/password/reset-password', { email, newPassword });
+      await api.post('/password/reset-password', { token, newPassword });
       alert('Password updated successfully!');
       navigate('/login');
     } catch (err: any) {

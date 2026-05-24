@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Production / Build
+dist/
+**/dist/
+
+# Environment files
+.env
+.env*.local
+**/frontend/.env
+**/backend/.env
+
+# Logs
+*.log
+**/err.log
+**/out.log
+
+# Uploaded assets
+backend/uploads/*
+!backend/uploads/.gitkeep

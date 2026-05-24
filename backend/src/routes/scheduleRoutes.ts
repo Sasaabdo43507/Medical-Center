@@ -1,7 +1,7 @@
 ﻿import express from 'express';
 import { getMySchedule, updateSchedule } from '../controllers/scheduleController';
 import { protect, authorize } from '../middlewares/authMiddleware';
-import DoctorSchedule from '../models/DoctorSchedule';
+import DoctorSchedule, { DEFAULT_WORKING_DAYS } from '../models/DoctorSchedule';
 
 const router = express.Router();
 
@@ -16,15 +16,7 @@ router.get('/:doctorId', async (req, res) => {
       schedule = {
         doctorId: req.params.doctorId,
         slotDuration: 30,
-        workingDays: [
-          { day: 'Saturday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
-          { day: 'Sunday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
-          { day: 'Monday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
-          { day: 'Tuesday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
-          { day: 'Wednesday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
-          { day: 'Thursday', isAvailable: true, startTime: '09:00', endTime: '17:00' },
-          { day: 'Friday', isAvailable: true, startTime: '09:00', endTime: '17:00' }
-        ]
+        workingDays: DEFAULT_WORKING_DAYS
       } as any;
     }
     res.json(schedule);

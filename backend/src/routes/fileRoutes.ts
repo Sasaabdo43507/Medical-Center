@@ -48,6 +48,11 @@ router.post('/upload-image', protect, upload.single('file'), async (req, res) =>
 
 router.get('/patient/:patientId', protect, async (req, res) => {
   try {
+    // Access control check: Patients can only access their own files
+    if (req.user?.role === 'Patient' && req.user.userId !== req.params.patientId) {
+      return res.status(403).json({ message: "Access Denied: You are not authorized to view this patient's files." });
+    }
+
     const files = await PatientFile.find({ patientId: req.params.patientId });
     res.json(files);
   } catch (error: any) {

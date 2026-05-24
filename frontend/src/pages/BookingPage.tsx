@@ -1,7 +1,9 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import PaymentSelection, { PaymentMethod } from '../components/PaymentSelection';
+import PaymentSelection from '../components/PaymentSelection';
+import { getAvailableSlots } from '../utils/scheduleUtils';
+import { APPOINTMENT_FEES } from '../utils/constants';
 
 const BookingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -45,48 +47,14 @@ const BookingPage: React.FC = () => {
   const handleNext = () => setStep(prev => prev + 1);
   const handleBack = () => setStep(prev => prev - 1);
 
-  const getAvailableSlots = () => {
-    const docSched = doctorSchedules[bookingData.doctorId];
-    if (!docSched || !bookingData.date) return [];
-    
-    const dateObj = new Date(bookingData.date);
-    if (isNaN(dateObj.getTime())) return [];
-    
-    const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
-    const daySchedule = docSched.workingDays?.find((d: any) => d.day === dayName);
-    
-    if (!daySchedule || !daySchedule.isAvailable) return [];
-    
-    const slots = [];
-    let currentTime = daySchedule.startTime || "09:00";
-    const endTime = daySchedule.endTime || "17:00";
-    const duration = docSched.slotDuration || 30;
-    
-    while (currentTime < endTime) {
-      const [h, m] = currentTime.split(':').map(Number);
-      const ampm = h >= 12 ? 'PM' : 'AM';
-      const displayH = h % 12 || 12;
-      const displayM = m < 10 ? `0${m}` : m;
-      slots.push(`${displayH}:${displayM} ${ampm}`);
-      
-      let newM = m + duration;
-      let newH = h + Math.floor(newM / 60);
-      newM = newM % 60;
-      
-      const nextHStr = newH < 10 ? `0${newH}` : `${newH}`;
-      const nextMStr = newM < 10 ? `0${newM}` : `${newM}`;
-      currentTime = `${nextHStr}:${nextMStr}`;
-    }
-    return slots;
-  };
-
-  const dynamicSlots = getAvailableSlots();
+  const dynamicSlots = getAvailableSlots(bookingData.date, doctorSchedules[bookingData.doctorId]);
 
   const handleConfirm = async () => {
     setLoading(true);
     setError('');
     try {
-      const defaultAmount = bookingData.type === 'Consultation' ? 100 : 250;
+      // NOTE: price should ideally come from the selected service via the backend API instead of being hardcoded
+      const defaultAmount = bookingData.type === 'Consultation' ? APPOINTMENT_FEES.Consultation : APPOINTMENT_FEES.Examination;
       await api.post('/appointments', {
         ...bookingData,
         amount: defaultAmount,
@@ -230,8 +198,6 @@ const BookingPage: React.FC = () => {
             </div>
           </div>
 
-          <PaymentSelection onSelect={(method) => setBookingData({...bookingData, paymentMethod: method})} />
-
           <div className="flex gap-4">
             <button onClick={handleBack} className="flex-1 py-6 rounded-[2rem] bg-gray-100 text-gray-400 font-black uppercase tracking-widest text-xs hover:bg-gray-200 transition-all">Back</button>
             <button 
@@ -281,7 +247,8 @@ const BookingPage: React.FC = () => {
             
             <div className="flex justify-between items-center p-6 bg-gray-900 text-white rounded-3xl shadow-xl">
               <span className="text-xs font-black text-gray-400 uppercase tracking-widest">Total Fee</span>
-              <span className="font-black text-2xl">EGP {bookingData.type === 'Consultation' ? '100' : '250'}</span>
+              {/* NOTE: price should ideally come from the selected service via the backend API instead of being hardcoded */}
+              <span className="font-black text-2xl">EGP {bookingData.type === 'Consultation' ? APPOINTMENT_FEES.Consultation : APPOINTMENT_FEES.Examination}</span>
             </div>
           </div>
 

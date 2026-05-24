@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -8,7 +8,7 @@ const Login: React.FC = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const { user, login, logout } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
 
   // Redirect if already logged in
@@ -67,7 +67,7 @@ const Login: React.FC = () => {
           <div className="space-y-2">
             <div className="flex justify-between items-center px-4">
               <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Password</label>
-              <Link to="/forgot-password" weights="bold" className="text-[10px] font-black text-blue-600 hover:underline uppercase">Forgot?</Link>
+              <Link to="/forgot-password" className="text-[10px] font-black text-blue-600 hover:underline uppercase">Forgot?</Link>
             </div>
             <input 
               type="password" 

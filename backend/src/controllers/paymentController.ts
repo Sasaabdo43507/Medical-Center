@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
-import Appointment, { PaymentStatus } from '../models/Appointment';
+import Appointment from '../models/Appointment';
 
 export const initiatePayment = async (req: Request, res: Response) => {
   try {

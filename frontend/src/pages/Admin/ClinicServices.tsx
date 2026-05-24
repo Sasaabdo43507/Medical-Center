@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Pencil, Trash2, Stethoscope, Plus, X } from 'lucide-react';
+import { Pencil, Trash2, Stethoscope, Plus } from 'lucide-react';
 
 const ClinicServices: React.FC = () => {
   const [services, setServices] = useState<any[]>([]);
